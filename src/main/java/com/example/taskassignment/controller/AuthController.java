@@ -1,0 +1,99 @@
+package com.example.taskassignment.controller;
+
+import com.example.taskassignment.dto.auth.LoginRequestDto;
+import com.example.taskassignment.dto.auth.LoginResponseDto;
+import com.example.taskassignment.dto.auth.RegisterRequestDto;
+import com.example.taskassignment.dto.common.ApiResponse;
+import com.example.taskassignment.dto.user.UserResponseDto;
+import com.example.taskassignment.mapper.DtoMapper;
+import com.example.taskassignment.model.User;
+import com.example.taskassignment.security.JwtAuthenticationFilter;
+import com.example.taskassignment.security.JwtService;
+import com.example.taskassignment.security.UserPrincipal;
+import com.example.taskassignment.service.AuthService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import java.time.Duration;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService authService;
+    private final JwtService jwtService;
+    private final boolean secureCookie;
+
+    public AuthController(AuthService authService,
+                          JwtService jwtService,
+                          @Value("${app.cookie.secure:false}") boolean secureCookie) {
+        this.authService = authService;
+        this.jwtService = jwtService;
+        this.secureCookie = secureCookie;
+    }
+
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of(
+                "headerName", token.getHeaderName(),
+                "token", token.getToken());
+    }
+
+    @PostMapping("/register")
+    @SecurityRequirement(name = "csrfToken")
+    public ResponseEntity<ApiResponse<UserResponseDto>> register(@Valid @RequestBody RegisterRequestDto dto) {
+        User user = authService.register(dto);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Registration successful", DtoMapper.user(user)));
+    }
+
+    @PostMapping("/login")
+    @SecurityRequirement(name = "csrfToken")
+    public ResponseEntity<ApiResponse<LoginResponseDto>> login(@Valid @RequestBody LoginRequestDto dto) {
+        UserPrincipal principal = authService.login(dto);
+        String token = jwtService.generateToken(principal);
+
+        ResponseCookie cookie = accessTokenCookie(token, Duration.ofMillis(jwtService.getExpirationMs()));
+        LoginResponseDto body = new LoginResponseDto(DtoMapper.user(principal.getUser()));
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(ApiResponse.success("Login successful", body));
+    }
+
+    @PostMapping("/logout")
+    @SecurityRequirement(name = "csrfToken")
+    public ResponseEntity<ApiResponse<String>> logout() {
+        ResponseCookie cookie = accessTokenCookie("", Duration.ZERO);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(ApiResponse.success("Logged out", "Access cookie cleared"));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<UserResponseDto>> me(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success("Current user", DtoMapper.user(principal.getUser())));
+    }
+
+    private ResponseCookie accessTokenCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(JwtAuthenticationFilter.ACCESS_TOKEN_COOKIE, value)
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(maxAge)
+                .build();
+    }
+}
