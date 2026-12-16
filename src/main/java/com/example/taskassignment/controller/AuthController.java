@@ -35,13 +35,16 @@ public class AuthController {
     private final AuthService authService;
     private final JwtService jwtService;
     private final boolean secureCookie;
+    private final String sameSiteCookie;
 
     public AuthController(AuthService authService,
-                          JwtService jwtService,
-                          @Value("${app.cookie.secure:false}") boolean secureCookie) {
+            JwtService jwtService,
+            @Value("${app.cookie.secure:false}") boolean secureCookie,
+            @Value("${app.cookie.same-site:Lax}") String sameSiteCookie) {
         this.authService = authService;
         this.jwtService = jwtService;
         this.secureCookie = secureCookie;
+        this.sameSiteCookie = sameSiteCookie;
     }
 
     @GetMapping("/csrf")
@@ -91,7 +94,7 @@ public class AuthController {
         return ResponseCookie.from(JwtAuthenticationFilter.ACCESS_TOKEN_COOKIE, value)
                 .httpOnly(true)
                 .secure(secureCookie)
-                .sameSite("Lax")
+                .sameSite(sameSiteCookie)
                 .path("/")
                 .maxAge(maxAge)
                 .build();
