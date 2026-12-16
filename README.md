@@ -59,6 +59,7 @@ See `.env.example`:
 - `JWT_SECRET` (Base64-encoded secret >= 32 bytes)
 - `JWT_EXPIRATION_MS` (default `3600000`)
 - `COOKIE_SECURE` (default `false` for local HTTP, `true` for HTTPS)
+- `COOKIE_SAME_SITE` (default `Lax` locally, `None` for cross-origin Vercel + Render)
 - `CORS_ALLOWED_ORIGINS` (default `http://localhost:3000,http://localhost:5173`)
 
 ## Steps to Run Locally
@@ -75,5 +76,6 @@ See `.env.example`:
 4. Open Swagger UI at `http://localhost:8080/swagger-ui.html`.
 
 ## Deployment Links
-- **Live Backend URL**: _Pending deployment_
-- **Live Frontend URL**: _Pending deployment_
+- **Live Backend URL**: https://fsd-task-assignment-backend.onrender.com
+- **Swagger UI**: https://fsd-task-assignment-backend.onrender.com/swagger-ui.html
+- **Live Frontend URL**: _Pending Vercel deployment_
