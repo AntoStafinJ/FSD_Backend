@@ -78,4 +78,4 @@ See `.env.example`:
 ## Deployment Links
 - **Live Backend URL**: https://fsd-task-assignment-backend.onrender.com
 - **Swagger UI**: https://fsd-task-assignment-backend.onrender.com/swagger-ui.html
-- **Live Frontend URL**: _Pending Vercel deployment_
+- **Live Frontend URL**: https://fsd-frontend-kappa.vercel.app
